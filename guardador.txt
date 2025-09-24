@@ -1,0 +1,18 @@
+<Modal
+    animationType="slide"
+    transparent={true}
+    visible={modalVisible}
+    onRequestClose={() => {
+        Alert.alert('Modal has been closed.');
+        setModalVisible(!modalVisible);
+}}>
+    <View>
+        <View>
+        <Text>Hello World!</Text>
+        <TouchableOpacity
+            onPress={() => setModalVisible(!modalVisible)}>
+            <Text>Hide Modal</Text>
+        </TouchableOpacity>
+        </View>
+    </View>
+</Modal>
