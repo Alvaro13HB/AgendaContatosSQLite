@@ -6,7 +6,8 @@ import { View, FlatList, Text, TouchableOpacity, TextInput, Modal, StyleSheet, K
 
 export default function App(){
   
-    const [modalVisible, setModalVisible] = useState(false);
+    const [modalAddVisible, setModalAddVisible] = useState(false);
+    const [modalEditVisible, setModalEditVisible] = useState(false);
 
     type Contato = {
         id: number;
@@ -15,6 +16,7 @@ export default function App(){
         email: string;
     }
 
+    const [ID, setID] = useState(-1);
     const [nome, setNome] = useState("");
     const [telefone, setTelefone] = useState("");
     const [email, setEmail] = useState("");
@@ -24,7 +26,7 @@ export default function App(){
 
     useEffect(() => {
         const initDb = async () => {
-            const database: SQLite.SQLiteDatabase = await SQLite.openDatabaseAsync("contatos1.db");
+            const database: SQLite.SQLiteDatabase = await SQLite.openDatabaseAsync("contatos2.db");
             setDb(database);
             await database.execAsync(`
                 CREATE TABLE IF NOT EXISTS contatos (
@@ -56,6 +58,7 @@ export default function App(){
     const adicionarContato = async () => {
         if (!db) return;
         if (nome.trim() === "") return;
+        setDb(await SQLite.openDatabaseAsync("contados2.db", {useNewConnection: true}));
         try{
             await db.runAsync("INSERT INTO contatos (nome, telefone, email) VALUES (?, ?, ?);", [nome, telefone, email]);
             console.log(nome);
@@ -70,15 +73,26 @@ export default function App(){
     };
 
 
-    const atualizarContato = async (id: number, novoNome: string, novoTelefone: string, novoEmail: string) => {
+    const atualizarContato = async () => {
         if (!db) return;
-        await db.runAsync("UPDATE contatos SET nome, telefone, email = ?, ?, ? WHERE id = ?;", [novoNome, novoTelefone, novoEmail, id]);
+        setDb(await SQLite.openDatabaseAsync("contados2.db", {useNewConnection: true}));
+        try{
+          await db.runAsync("UPDATE contatos SET nome = ?, telefone = ?, email = ? WHERE id = ?;", [nome, telefone, email, ID]);
+        }
+        catch(error){
+          console.log(error);
+        }
+        setNome("");
+        setTelefone("");
+        setEmail("");
         carregarContatos();
     };
 
 
     const deletarContato = async (id: number) => {
         if (!db) return;
+        setDb(await SQLite.openDatabaseAsync("contados2.db", {useNewConnection: true}));
+        console.log(id);
         await db.runAsync("DELETE FROM contatos WHERE id = ?;", [id]);
         carregarContatos();
     };
@@ -102,7 +116,7 @@ export default function App(){
             </View>
 
             <View style={styles.actionIcons}>
-                <TouchableOpacity onPress={() => console.log("editando")} style={styles.iconButton}>
+                <TouchableOpacity onPress={() => {setModalEditVisible(true), setID(item.id), setNome(item.nome), setTelefone(item.telefone), setEmail(item.email)} } style={styles.iconButton}>
                 <Ionicons name="pencil-outline" size={24} color="#007aff" />
                 </TouchableOpacity>
             </View>
@@ -112,6 +126,8 @@ export default function App(){
 
     return(
         <View style={styles.container}>
+            <Text style={styles.title}>Agenda de Contatos</Text>
+
             <FlatList
                 data={contatos}
                 keyExtractor={(item) => item.id.toString()}
@@ -119,18 +135,18 @@ export default function App(){
                 ItemSeparatorComponent={() => <View style={styles.separator} />}
             />
 
-            <TouchableOpacity style={styles.floatingButton} onPress={() => {setModalVisible(true)}}>
+            <TouchableOpacity style={styles.floatingButton} onPress={() => {setModalAddVisible(true), setNome(""), setTelefone(""), setEmail("")}}>
                 <Ionicons name="add" color="#fff" size={32} />
             </TouchableOpacity>
 
-            {/* MODAL */}
+            {/* MODAL ADICIONAR */}
 
             <Modal
                 animationType="fade"
                 transparent={true}
-                visible={modalVisible}
+                visible={modalAddVisible}
                 onRequestClose={() => {
-                    setModalVisible(!modalVisible);
+                    setModalAddVisible(!modalAddVisible);
                 }}
             >
                 <KeyboardAvoidingView 
@@ -140,7 +156,7 @@ export default function App(){
                     <View style={styles.modalView}>
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>Adicionar contato</Text>
-                            <TouchableOpacity onPress={() => {setModalVisible(false)}}>
+                            <TouchableOpacity onPress={() => {setModalAddVisible(false)}}>
                                 <Ionicons name="close" color="#000" size={20} />
                             </TouchableOpacity>
                         </View>
@@ -171,7 +187,7 @@ export default function App(){
 
                             <TouchableOpacity style={styles.saveButton} onPress={() => {
                                 adicionarContato(); 
-                                setModalVisible(false);
+                                setModalAddVisible(false);
                             }}>
                                 <Text style={styles.saveButtonText}>Salvar</Text>
                             </TouchableOpacity>
@@ -180,7 +196,66 @@ export default function App(){
                 </KeyboardAvoidingView>
             </Modal>
 
-            {/* MODAL */}
+            {/* MODAL ADICIONAR */}
+                    
+            {/* MODAL EDITAR */}
+
+            <Modal
+                animationType="fade"
+                transparent={true}
+                visible={modalEditVisible}
+                onRequestClose={() => {
+                    setModalEditVisible(!modalEditVisible);
+                }}
+            >
+                <KeyboardAvoidingView 
+                    behavior={Platform.OS === "ios" ? "padding" : "height"}
+                    style={styles.modalOverlay}
+                >
+                    <View style={styles.modalView}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Editar contato</Text>
+                            <TouchableOpacity onPress={() => {setModalEditVisible(false)}}>
+                                <Ionicons name="close" color="#000" size={20} />
+                            </TouchableOpacity>
+                        </View>
+
+                            <TextInput
+                                placeholder="Nome"
+                                placeholderTextColor="#888"
+                                style={styles.input}
+                                value={nome}
+                                onChangeText={setNome}
+                            />
+                            <TextInput
+                                placeholder="Telefone"
+                                placeholderTextColor="#888"
+                                style={styles.input}
+                                value={telefone}
+                                onChangeText={setTelefone}
+                                keyboardType="phone-pad"
+                            />
+                            <TextInput
+                                placeholder="Email"
+                                placeholderTextColor="#888"
+                                style={styles.input}
+                                value={email}
+                                onChangeText={setEmail}
+                                keyboardType="email-address"
+                            />
+
+                            <TouchableOpacity style={styles.saveButton} onPress={() => {
+                                atualizarContato();
+                                setModalEditVisible(false);
+                            }}>
+                                <Text style={styles.saveButtonText}>Atualizar</Text>
+                            </TouchableOpacity>
+                        
+                    </View>
+                </KeyboardAvoidingView>
+            </Modal>
+
+            {/* MODAL EDITAR */}            
 
         </View>
     )
@@ -191,6 +266,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    paddingTop: 45,
+    margin: 5,
   },
   contactItem: {
     flexDirection: 'row',
